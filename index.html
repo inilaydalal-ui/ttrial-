@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrightSmile Dental Clinic</title>
+
+  <!-- 1. Tailwind CSS (Play CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              blue:    '#1a6fa8',
+              bluelt:  '#e8f4fd',
+              teal:    '#0ea5a0',
+              dark:    '#1c2636',
+              gray:    '#6b7685',
+            }
+          },
+          fontFamily: { sans: ['Segoe UI', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+
+  <!-- 2. GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- 3. Anime.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+
+  <style>
+    :root {
+      --blue:    #1a6fa8;
+      --teal:    #0ea5a0;
+      --dark:    #1c2636;
+      --gray:    #6b7685;
+      --bluelt:  #e8f4fd;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    /* ── 2. CSS Keyframe Animations ─────────────────── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(32px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-14px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0   rgba(26,111,168,0); }
+      50%      { box-shadow: 0 0 0 14px rgba(26,111,168,0.22); }
+    }
+    @keyframes badgePop {
+      0%   { transform: scale(0) rotate(-12deg); opacity: 0; }
+      70%  { transform: scale(1.12) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50%      { background-position: 100% 50%; }
+    }
+
+    .anim-up-1  { animation: fadeInUp .7s ease both; animation-delay: .10s; }
+    .anim-up-2  { animation: fadeInUp .7s ease both; animation-delay: .25s; }
+    .anim-up-3  { animation: fadeInUp .7s ease both; animation-delay: .42s; }
+    .anim-float { animation: floatCard 4s ease-in-out infinite; }
+    .anim-glow  { animation: pulseGlow 2.6s ease-in-out infinite; }
+    .anim-badge { animation: badgePop .65s cubic-bezier(.34,1.56,.64,1) both; animation-delay: .75s; }
+
+    /* ── NAV ─────────────────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255,255,255,.96);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 2px 16px rgba(0,0,0,.07);
+    }
+
+    /* ── HERO ────────────────────────────────────────── */
+    .hero-bg {
+      background: linear-gradient(135deg, var(--bluelt) 0%, #d6eef9 60%, #c4e7f6 100%);
+      position: relative; overflow: hidden;
+    }
+    .blob {
+      position: absolute; border-radius: 50%;
+      pointer-events: none;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+      background-size: 200% 200%;
+      animation: gradientShift 4s ease infinite;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── CARDS (start hidden; GSAP reveals) ──────────── */
+    .service-card, .team-card, .testimonial-card {
+      background: white; border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(26,111,168,.08);
+      transition: transform .25s, box-shadow .25s;
+      opacity: 0;
+    }
+    .service-card:hover  { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(26,111,168,.18); }
+    .team-avatar {
+      width: 90px; height: 90px; border-radius: 50%;
+      background: var(--bluelt); border: 3px solid var(--blue);
+      display: grid; place-items: center; font-size: 2.4rem;
+      transition: transform .3s;
+    }
+    .team-card:hover .team-avatar { transform: scale(1.08); }
+    .testimonial-card { border-left: 4px solid var(--blue); }
+
+    /* ── TRUST BAR ───────────────────────────────────── */
+    .trust-item { opacity: 0; }
+
+    /* ── APPOINTMENT ─────────────────────────────────── */
+    .appt-bg {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--teal) 100%);
+    }
+    .appt-input {
+      width: 100%; padding: 13px 16px;
+      border: 2px solid rgba(255,255,255,.3); border-radius: 10px;
+      background: rgba(255,255,255,.15); color: white;
+      font-size: .95rem; outline: none;
+      transition: border-color .2s, background .2s;
+      font-family: inherit;
+    }
+    .appt-input::placeholder { color: rgba(255,255,255,.6); }
+    .appt-input option       { color: var(--dark); background: white; }
+    .appt-input:focus        { border-color: rgba(255,255,255,.8); background: rgba(255,255,255,.22); }
+
+    /* ── RIPPLE ──────────────────────────────────────── */
+    .ripple { position: relative; overflow: hidden; }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    .foot-link {
+      display: block; margin-bottom: 10px;
+      color: rgba(255,255,255,.6); font-size: .9rem;
+      text-decoration: none; transition: color .2s;
+    }
+    .foot-link:hover { color: white; }
+
+    @media (max-width: 768px) {
+      .hide-mobile { display: none; }
+      .appt-grid   { grid-template-columns: 1fr !important; }
+      .footer-grid { grid-template-columns: 1fr 1fr !important; }
+    }
+    @media (max-width: 480px) {
+      .footer-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body class="font-sans text-brand-dark bg-white leading-relaxed">
+
+<!-- ── NAV ── -->
+<nav class="flex items-center justify-between px-[6%] h-[70px]">
+  <a id="logo" href="#" class="flex items-center gap-3 no-underline opacity-0">
+    <div class="w-10 h-10 bg-brand-blue rounded-full grid place-items-center text-xl">🦷</div>
+    <span class="text-xl font-bold text-brand-blue">Bright<span class="text-brand-teal">Smile</span></span>
+  </a>
+  <ul class="hide-mobile flex gap-8 list-none m-0 p-0">
+    <li><a href="#services"      class="no-underline text-brand-dark font-medium text-sm hover:text-brand-blue transition-colors">Services</a></li>
+    <li><a href="#about"         class="no-underline text-brand-dark font-medium text-sm hover:text-brand-blue transition-colors">About</a></li>
+    <li><a href="#team"          class="no-underline text-brand-dark font-medium text-sm hover:text-brand-blue transition-colors">Our Team</a></li>
+    <li><a href="#testimonials"  class="no-underline text-brand-dark font-medium text-sm hover:text-brand-blue transition-colors">Reviews</a></li>
+    <li><a href="#appointment"   class="no-underline text-brand-dark font-medium text-sm hover:text-brand-blue transition-colors">Contact</a></li>
+  </ul>
+  <a href="#appointment" class="ripple bg-brand-blue text-white rounded-lg px-5 py-2.5 text-sm font-semibold no-underline hover:bg-[#145886] transition-colors">
+    Book Appointment
+  </a>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero-bg px-[6%] py-24 flex items-center gap-12 flex-wrap">
+  <div class="blob w-[420px] h-[420px] bg-[rgba(14,165,160,.07)] -right-28 -top-28"></div>
+  <div class="blob w-[220px] h-[220px] bg-[rgba(26,111,168,.05)] left-[8%] bottom-0"></div>
+
+  <div class="flex-1 min-w-[280px] max-w-[560px] z-10">
+    <span class="anim-badge inline-block bg-brand-teal text-white text-xs font-bold tracking-widest uppercase px-4 py-1.5 rounded-full mb-5">
+      ✨ Trusted by 5,000+ Patients
+    </span>
+    <h1 class="anim-up-1 text-4xl md:text-5xl font-extrabold leading-tight mb-5">
+      Your <span class="gradient-text">Healthiest Smile</span><br>Starts Here
+    </h1>
+    <p class="anim-up-2 text-lg text-brand-gray mb-8 max-w-[440px]">
+      Comprehensive dental care for the whole family — gentle, modern, and designed around you.
+    </p>
+    <div class="anim-up-3 flex gap-4 flex-wrap">
+      <a href="#appointment" class="ripple anim-glow bg-brand-blue text-white rounded-xl px-7 py-3.5 font-bold no-underline hover:-translate-y-0.5 transition-transform">
+        Book a Free Consultation
+      </a>
+      <a href="#services" class="border-2 border-brand-blue text-brand-blue rounded-xl px-7 py-3.5 font-bold no-underline hover:bg-brand-blue hover:text-white transition-colors">
+        Explore Services
+      </a>
+    </div>
+  </div>
+
+  <div class="flex-1 min-w-[260px] flex justify-center z-10">
+    <div class="anim-float bg-white rounded-2xl shadow-2xl p-9 max-w-xs w-full text-center">
+      <div class="text-7xl mb-3">😁</div>
+      <h3 class="text-lg font-bold text-brand-blue mb-2">Award-Winning Dental Care</h3>
+      <p class="text-sm text-brand-gray">State-of-the-art technology combined with a warm, caring team.</p>
+      <div class="flex justify-center gap-6 mt-5">
+        <div>
+          <div class="text-2xl font-black text-brand-blue">15+</div>
+          <div class="text-xs text-brand-gray">Years</div>
+        </div>
+        <div>
+          <div class="text-2xl font-black text-brand-blue">5K+</div>
+          <div class="text-xs text-brand-gray">Patients</div>
+        </div>
+        <div>
+          <div class="text-2xl font-black text-brand-blue">4.9★</div>
+          <div class="text-xs text-brand-gray">Rating</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TRUST BAR ── -->
+<div id="trust-bar" class="flex items-center justify-center gap-10 flex-wrap px-[6%] py-6 bg-brand-dark text-white/70 text-sm">
+  <div class="trust-item flex items-center gap-2"><span>🏅</span><span>ADA Accredited</span></div>
+  <div class="trust-item flex items-center gap-2"><span>💳</span><span>All Insurances Accepted</span></div>
+  <div class="trust-item flex items-center gap-2"><span>🚨</span><span>Same-Day Emergency Care</span></div>
+  <div class="trust-item flex items-center gap-2"><span>😌</span><span>Sedation Available</span></div>
+  <div class="trust-item flex items-center gap-2"><span>📍</span><span>Convenient Downtown Location</span></div>
+</div>
+
+<!-- ── SERVICES ── -->
+<section id="services" class="px-[6%] py-20 bg-[#f7fafc]">
+  <div class="text-center mb-14">
+    <span class="text-xs font-bold tracking-widest uppercase text-brand-teal">What We Offer</span>
+    <h2 class="text-3xl md:text-4xl font-extrabold mt-2 mb-3">Comprehensive Dental Services</h2>
+    <p class="text-brand-gray max-w-xl mx-auto">From routine cleanings to full smile makeovers, we have everything your family needs under one roof.</p>
+  </div>
+  <div class="grid gap-6" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+    <div class="service-card p-7"><div class="text-4xl mb-4">🪥</div><h3 class="font-bold mb-2">Preventive Care</h3><p class="text-sm text-brand-gray">Routine cleanings, exams, X-rays, and sealants to keep your smile healthy and cavity-free.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">🦷</div><h3 class="font-bold mb-2">Restorative Dentistry</h3><p class="text-sm text-brand-gray">Fillings, crowns, bridges, and implants to repair and restore damaged or missing teeth.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">✨</div><h3 class="font-bold mb-2">Cosmetic Dentistry</h3><p class="text-sm text-brand-gray">Teeth whitening, veneers, bonding, and smile design to give you the smile you've always wanted.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">😤</div><h3 class="font-bold mb-2">Orthodontics</h3><p class="text-sm text-brand-gray">Clear aligners and traditional braces for children, teens, and adults seeking a straighter smile.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">🌙</div><h3 class="font-bold mb-2">Sleep Dentistry</h3><p class="text-sm text-brand-gray">Custom oral appliances for sleep apnea and snoring, offering a non-CPAP alternative.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">👶</div><h3 class="font-bold mb-2">Pediatric Dentistry</h3><p class="text-sm text-brand-gray">Child-friendly care that makes dental visits fun and builds healthy habits from an early age.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">🦴</div><h3 class="font-bold mb-2">Dental Implants</h3><p class="text-sm text-brand-gray">Permanent tooth replacement that looks, feels, and functions just like natural teeth.</p></div>
+    <div class="service-card p-7"><div class="text-4xl mb-4">🚑</div><h3 class="font-bold mb-2">Emergency Dentistry</h3><p class="text-sm text-brand-gray">Same-day appointments for toothaches, broken teeth, knocked-out teeth, and other urgent issues.</p></div>
+  </div>
+</section>
+
+<!-- ── ABOUT ── -->
+<section id="about" class="px-[6%] py-20 flex gap-16 items-center flex-wrap">
+  <div class="flex-1 min-w-[260px] flex flex-col gap-4">
+    <div class="rounded-2xl p-10 text-white text-center" style="background:linear-gradient(135deg,#1a6fa8,#0ea5a0)">
+      <div class="text-5xl font-black about-num" data-target="15" data-suffix="+">15+</div>
+      <div class="text-base opacity-90 mt-1">Years Serving Our Community</div>
+    </div>
+    <div class="flex gap-4">
+      <div class="flex-1 bg-white rounded-2xl p-5 shadow-lg text-center">
+        <div class="text-3xl mb-1">😊</div>
+        <div class="text-2xl font-black text-brand-blue about-num" data-target="5000" data-fmt="k">5K+</div>
+        <div class="text-xs text-brand-gray">Happy Patients</div>
+      </div>
+      <div class="flex-1 bg-white rounded-2xl p-5 shadow-lg text-center">
+        <div class="text-3xl mb-1">🏆</div>
+        <div class="text-2xl font-black text-brand-blue about-num" data-target="12">12</div>
+        <div class="text-xs text-brand-gray">Awards Won</div>
+      </div>
+      <div class="flex-1 bg-white rounded-2xl p-5 shadow-lg text-center">
+        <div class="text-3xl mb-1">👨‍⚕️</div>
+        <div class="text-2xl font-black text-brand-blue about-num" data-target="8">8</div>
+        <div class="text-xs text-brand-gray">Specialists</div>
+      </div>
+    </div>
+  </div>
+  <div class="flex-1 min-w-[260px]">
+    <span class="text-xs font-bold tracking-widest uppercase text-brand-teal">About BrightSmile</span>
+    <h2 class="text-3xl md:text-4xl font-extrabold mt-2 mb-4">Dentistry That Puts You First</h2>
+    <p class="text-brand-gray max-w-lg">At BrightSmile Dental Clinic, we believe great oral health is the foundation of overall wellbeing. Our team of experienced dental professionals is committed to providing personalized, compassionate care in a comfortable environment.</p>
+    <ul class="list-none mt-6 mb-8 space-y-3 p-0">
+      <li class="flex items-start gap-3"><span class="text-brand-teal text-lg mt-0.5">✔</span><span>State-of-the-art digital X-rays with 90% less radiation</span></li>
+      <li class="flex items-start gap-3"><span class="text-brand-teal text-lg mt-0.5">✔</span><span>CEREC same-day crowns — no temporary restorations needed</span></li>
+      <li class="flex items-start gap-3"><span class="text-brand-teal text-lg mt-0.5">✔</span><span>Laser dentistry for minimally invasive procedures</span></li>
+      <li class="flex items-start gap-3"><span class="text-brand-teal text-lg mt-0.5">✔</span><span>In-house payment plans with 0% financing available</span></li>
+      <li class="flex items-start gap-3"><span class="text-brand-teal text-lg mt-0.5">✔</span><span>Multilingual staff — English, Spanish, Mandarin</span></li>
+    </ul>
+    <a href="#appointment" class="ripple inline-block bg-brand-blue text-white rounded-xl px-7 py-3.5 font-bold no-underline hover:-translate-y-0.5 transition-transform">
+      Schedule Your Visit
+    </a>
+  </div>
+</section>
+
+<!-- ── TEAM ── -->
+<section id="team" class="px-[6%] py-20 bg-[#f7fafc]">
+  <div class="text-center mb-14">
+    <span class="text-xs font-bold tracking-widest uppercase text-brand-teal">Meet the Doctors</span>
+    <h2 class="text-3xl md:text-4xl font-extrabold mt-2 mb-3">Expert, Caring Professionals</h2>
+    <p class="text-brand-gray max-w-xl mx-auto">Our highly trained team brings decades of combined experience and a genuine passion for patient care.</p>
+  </div>
+  <div class="grid gap-6" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+    <div class="team-card p-7 text-center">
+      <div class="team-avatar mx-auto mb-4">👩‍⚕️</div>
+      <h3 class="font-bold">Dr. Sarah Chen, DDS</h3>
+      <div class="text-brand-teal text-sm font-semibold mt-1">Founder & Lead Dentist</div>
+      <div class="text-brand-gray text-sm mt-2">20+ years in general and cosmetic dentistry. Harvard School of Dental Medicine graduate.</div>
+    </div>
+    <div class="team-card p-7 text-center">
+      <div class="team-avatar mx-auto mb-4">👨‍⚕️</div>
+      <h3 class="font-bold">Dr. Marcus Rivera, DDS</h3>
+      <div class="text-brand-teal text-sm font-semibold mt-1">Orthodontist</div>
+      <div class="text-brand-gray text-sm mt-2">Specialist in Invisalign® and advanced braces. Board-certified with 12 years of experience.</div>
+    </div>
+    <div class="team-card p-7 text-center">
+      <div class="team-avatar mx-auto mb-4">👩‍⚕️</div>
+      <h3 class="font-bold">Dr. Priya Patel, DMD</h3>
+      <div class="text-brand-teal text-sm font-semibold mt-1">Oral Surgeon</div>
+      <div class="text-brand-gray text-sm mt-2">Implant and surgery specialist. Fellowship-trained at Johns Hopkins University.</div>
+    </div>
+    <div class="team-card p-7 text-center">
+      <div class="team-avatar mx-auto mb-4">👨‍⚕️</div>
+      <h3 class="font-bold">Dr. James O'Brien, DDS</h3>
+      <div class="text-brand-teal text-sm font-semibold mt-1">Pediatric Dentist</div>
+      <div class="text-brand-gray text-sm mt-2">Dedicated to making children's visits stress-free and fun. 10+ years in pediatric care.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TESTIMONIALS ── -->
+<section id="testimonials" class="px-[6%] py-20">
+  <div class="text-center mb-14">
+    <span class="text-xs font-bold tracking-widest uppercase text-brand-teal">Patient Reviews</span>
+    <h2 class="text-3xl md:text-4xl font-extrabold mt-2 mb-3">What Our Patients Say</h2>
+    <p class="text-brand-gray max-w-xl mx-auto">Don't just take our word for it — here's what real patients have to say about their BrightSmile experience.</p>
+  </div>
+  <div class="grid gap-6" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="testimonial-card p-7">
+      <div class="text-yellow-400 tracking-widest mb-3">★★★★★</div>
+      <p class="italic text-brand-dark mb-4">"I used to dread going to the dentist, but BrightSmile changed everything. Dr. Chen is incredibly gentle and the whole team makes you feel so comfortable. My whole family comes here now!"</p>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-brand-bluelt grid place-items-center text-xl">👩</div>
+        <div><div class="font-bold text-sm">Amanda T.</div><div class="text-xs text-brand-gray">Patient since 2019</div></div>
+      </div>
+    </div>
+    <div class="testimonial-card p-7">
+      <div class="text-yellow-400 tracking-widest mb-3">★★★★★</div>
+      <p class="italic text-brand-dark mb-4">"Got Invisalign with Dr. Rivera and the results are unbelievable. The whole process was smooth, they kept me informed every step of the way, and my smile looks amazing. 10/10 recommend!"</p>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-brand-bluelt grid place-items-center text-xl">👨</div>
+        <div><div class="font-bold text-sm">Kevin M.</div><div class="text-xs text-brand-gray">Patient since 2021</div></div>
+      </div>
+    </div>
+    <div class="testimonial-card p-7">
+      <div class="text-yellow-400 tracking-widest mb-3">★★★★★</div>
+      <p class="italic text-brand-dark mb-4">"My son has been seeing Dr. O'Brien since he was 3. Now he actually ASKS to go to the dentist — that says it all. The pediatric team is fantastic with anxious kids."</p>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-brand-bluelt grid place-items-center text-xl">👩</div>
+        <div><div class="font-bold text-sm">Maria L.</div><div class="text-xs text-brand-gray">Patient since 2018</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── APPOINTMENT ── -->
+<section id="appointment" class="appt-bg px-[6%] py-20 text-white">
+  <div class="flex gap-16 flex-wrap items-start">
+    <div class="flex-1 min-w-[280px]">
+      <span class="text-xs font-bold tracking-widest uppercase text-white/70">Get In Touch</span>
+      <h2 class="text-3xl md:text-4xl font-extrabold mt-2 mb-3">Book Your Appointment</h2>
+      <p class="text-white/80 max-w-md">Fill out the form and we'll confirm your appointment within 2 hours during business hours.</p>
+      <form class="appt-grid grid gap-4 mt-8" style="grid-template-columns:1fr 1fr" onsubmit="handleSubmit(event)">
+        <input class="appt-input" type="text"  placeholder="First Name" required />
+        <input class="appt-input" type="text"  placeholder="Last Name"  required />
+        <input class="appt-input" type="email" placeholder="Email Address" required />
+        <input class="appt-input" type="tel"   placeholder="Phone Number" required />
+        <select class="appt-input">
+          <option value="" disabled selected>Select Service</option>
+          <option>Preventive Cleaning</option>
+          <option>Cosmetic Dentistry</option>
+          <option>Orthodontics / Aligners</option>
+          <option>Dental Implants</option>
+          <option>Emergency Visit</option>
+          <option>Pediatric Dentistry</option>
+          <option>Other</option>
+        </select>
+        <input class="appt-input" type="date" />
+        <textarea class="appt-input col-span-2 resize-y min-h-[90px]" placeholder="Any special concerns? (optional)"></textarea>
+        <button id="submit-btn" type="submit" class="ripple col-span-2 bg-white text-brand-blue rounded-xl py-4 font-bold text-base cursor-pointer border-none hover:-translate-y-0.5 transition-transform">
+          Request Appointment →
+        </button>
+      </form>
+    </div>
+    <div class="flex-none w-72">
+      <h3 class="text-lg font-bold mt-8 mb-5">Contact & Hours</h3>
+      <div class="space-y-5">
+        <div class="flex gap-3"><span class="text-2xl mt-0.5">📍</span><div><div class="text-xs text-white/70 mb-0.5">Address</div><div class="font-semibold text-sm">320 Smile Avenue, Suite 200<br>San Francisco, CA 94102</div></div></div>
+        <div class="flex gap-3"><span class="text-2xl mt-0.5">📞</span><div><div class="text-xs text-white/70 mb-0.5">Phone</div><div class="font-semibold">(415) 555-0192</div></div></div>
+        <div class="flex gap-3"><span class="text-2xl mt-0.5">✉️</span><div><div class="text-xs text-white/70 mb-0.5">Email</div><div class="font-semibold">hello@brightsmile.com</div></div></div>
+        <div class="flex gap-3"><span class="text-2xl mt-0.5">🕐</span><div><div class="text-xs text-white/70 mb-0.5">Hours</div><div class="font-semibold text-sm leading-6">Mon–Fri: 8 AM – 6 PM<br>Saturday: 9 AM – 3 PM<br>Sunday: Closed</div></div></div>
+        <div class="flex gap-3"><span class="text-2xl mt-0.5">🚑</span><div><div class="text-xs text-white/70 mb-0.5">Emergency?</div><div class="font-semibold text-sm">Emergency line available 24/7.</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer class="bg-brand-dark text-white/65 px-[6%] pt-14 pb-7">
+  <div class="footer-grid grid gap-10 mb-10" style="grid-template-columns:2fr 1fr 1fr 1fr">
+    <div>
+      <a href="#" class="flex items-center gap-2 no-underline mb-3">
+        <div class="w-9 h-9 bg-brand-blue rounded-full grid place-items-center text-lg">🦷</div>
+        <span class="text-lg font-bold text-white">Bright<span class="text-brand-teal">Smile</span></span>
+      </a>
+      <p class="text-sm leading-7">Providing exceptional dental care to San Francisco families since 2009. Your smile is our mission.</p>
+    </div>
+    <div>
+      <h4 class="text-white font-semibold mb-4">Services</h4>
+      <a class="foot-link" href="#services">Preventive Care</a>
+      <a class="foot-link" href="#services">Cosmetic Dentistry</a>
+      <a class="foot-link" href="#services">Orthodontics</a>
+      <a class="foot-link" href="#services">Implants</a>
+      <a class="foot-link" href="#services">Pediatric</a>
+      <a class="foot-link" href="#services">Emergencies</a>
+    </div>
+    <div>
+      <h4 class="text-white font-semibold mb-4">Clinic</h4>
+      <a class="foot-link" href="#about">About Us</a>
+      <a class="foot-link" href="#team">Our Doctors</a>
+      <a class="foot-link" href="#testimonials">Reviews</a>
+      <a class="foot-link" href="#">Blog</a>
+      <a class="foot-link" href="#">Careers</a>
+    </div>
+    <div>
+      <h4 class="text-white font-semibold mb-4">Patient Info</h4>
+      <a class="foot-link" href="#">New Patients</a>
+      <a class="foot-link" href="#">Insurance</a>
+      <a class="foot-link" href="#">Financing</a>
+      <a class="foot-link" href="#">Patient Forms</a>
+      <a class="foot-link" href="#">Privacy Policy</a>
+    </div>
+  </div>
+  <div class="border-t border-white/10 pt-6 text-center text-sm">
+    © 2026 BrightSmile Dental Clinic. All rights reserved. | Designed with ❤️ for healthier smiles.
+  </div>
+</footer>
+
+<!-- ══════════════════════════════════════════════════
+     3. GSAP + ScrollTrigger
+════════════════════════════════════════════════════ -->
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Service cards staggered reveal
+  gsap.to('.service-card', {
+    scrollTrigger: { trigger: '#services', start: 'top 78%' },
+    opacity: 1, y: 0,
+    duration: .6, stagger: .07, ease: 'power2.out',
+    from: { opacity: 0, y: 50 },
+  });
+  gsap.set('.service-card', { y: 50 });
+
+  // Team cards back-out stagger
+  gsap.set('.team-card', { y: 60 });
+  gsap.to('.team-card', {
+    scrollTrigger: { trigger: '#team', start: 'top 78%' },
+    opacity: 1, y: 0,
+    duration: .65, stagger: .12, ease: 'back.out(1.4)',
+  });
+
+  // Testimonial cards slide in from left
+  gsap.set('.testimonial-card', { x: -50 });
+  gsap.to('.testimonial-card', {
+    scrollTrigger: { trigger: '#testimonials', start: 'top 80%' },
+    opacity: 1, x: 0,
+    duration: .7, stagger: .2, ease: 'power3.out',
+  });
+
+  // About counters
+  let countersRan = false;
+  ScrollTrigger.create({
+    trigger: '#about',
+    start: 'top 70%',
+    onEnter: () => {
+      if (countersRan) return;
+      countersRan = true;
+      document.querySelectorAll('.about-num').forEach(el => {
+        const target = parseInt(el.dataset.target);
+        const fmt    = el.dataset.fmt;
+        const suffix = el.dataset.suffix || '';
+        const obj    = { v: 0 };
+        gsap.to(obj, {
+          v: target, duration: 1.8, ease: 'power2.out',
+          onUpdate() {
+            el.textContent = fmt === 'k'
+              ? Math.round(obj.v / 1000) + 'K+'
+              : Math.round(obj.v) + suffix;
+          }
+        });
+      });
+    }
+  });
+
+  // Hero blobs subtle parallax on scroll
+  gsap.to('.blob', {
+    scrollTrigger: { trigger: '.hero-bg', start: 'top top', end: 'bottom top', scrub: 1.8 },
+    y: 90, ease: 'none',
+  });
+
+  // About section visual slide in
+  gsap.from('#about .flex-1:first-child', {
+    scrollTrigger: { trigger: '#about', start: 'top 75%' },
+    opacity: 0, x: -60, duration: .8, ease: 'power2.out'
+  });
+  gsap.from('#about .flex-1:last-child', {
+    scrollTrigger: { trigger: '#about', start: 'top 75%' },
+    opacity: 0, x: 60, duration: .8, ease: 'power2.out'
+  });
+</script>
+
+<!-- ══════════════════════════════════════════════════
+     4. Anime.js
+════════════════════════════════════════════════════ -->
+<script>
+  // Logo bounce on load
+  anime({
+    targets: '#logo',
+    translateY: ['-14px', '0px'],
+    opacity:    [0, 1],
+    duration: 900,
+    easing: 'spring(1, 80, 10, 0)',
+    delay: 150,
+  });
+
+  // Trust bar items stagger
+  anime({
+    targets: '#trust-bar .trust-item',
+    opacity:    [0, 1],
+    translateY: ['18px', '0'],
+    duration: 550,
+    easing: 'easeOutExpo',
+    delay: anime.stagger(90, { start: 350 }),
+  });
+
+  // Nav links wave-in
+  anime({
+    targets: 'nav ul li',
+    opacity: [0, 1],
+    translateY: ['-8px', '0'],
+    duration: 400,
+    easing: 'easeOutCubic',
+    delay: anime.stagger(60, { start: 250 }),
+  });
+
+  // Ripple effect on every .ripple element
+  document.querySelectorAll('.ripple').forEach(el => {
+    el.addEventListener('click', function(e) {
+      const r   = this.getBoundingClientRect();
+      const dot = document.createElement('span');
+      Object.assign(dot.style, {
+        position: 'absolute',
+        borderRadius: '50%',
+        width: '0', height: '0',
+        background: 'rgba(255,255,255,.38)',
+        left: (e.clientX - r.left) + 'px',
+        top:  (e.clientY - r.top)  + 'px',
+        transform: 'translate(-50%,-50%)',
+        pointerEvents: 'none',
+      });
+      this.appendChild(dot);
+      anime({
+        targets: dot,
+        width:   ['0px', '220px'],
+        height:  ['0px', '220px'],
+        opacity: [.5, 0],
+        duration: 650,
+        easing: 'easeOutExpo',
+        complete: () => dot.remove(),
+      });
+    });
+  });
+
+  // Appointment section: animate info items on scroll
+  const apptObserver = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      anime({
+        targets: '#appointment .space-y-5 > div',
+        opacity: [0, 1],
+        translateX: ['24px', '0'],
+        duration: 500,
+        easing: 'easeOutExpo',
+        delay: anime.stagger(80, { start: 200 }),
+      });
+      apptObserver.disconnect();
+    }
+  }, { threshold: .2 });
+  const apptSection = document.getElementById('appointment');
+  if (apptSection) apptObserver.observe(apptSection);
+</script>
+
+<!-- App logic -->
+<script>
+  function handleSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn');
+    btn.textContent = '✓ Request Sent! We\'ll be in touch soon.';
+    btn.style.background = '#0ea5a0';
+    btn.style.color      = 'white';
+    btn.disabled = true;
+    anime({ targets: btn, scale: [1, 1.04, 1], duration: 380, easing: 'easeOutBack' });
+  }
+
+  // Active nav highlight
+  const secs  = document.querySelectorAll('section[id]');
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  window.addEventListener('scroll', () => {
+    let cur = '';
+    secs.forEach(s => { if (window.scrollY >= s.offsetTop - 110) cur = s.id; });
+    links.forEach(a => { a.style.color = a.getAttribute('href') === '#' + cur ? '#1a6fa8' : ''; });
+  });
+</script>
+
+</body>
+</html>
